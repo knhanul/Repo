@@ -11,17 +11,23 @@
       overlay = document.createElement('div');
       overlay.id = 'uploadProgressOverlay';
       overlay.className = 'upload-overlay';
-      overlay.innerHTML = '<div class="upload-progress-card"><div class="upload-progress-icon">\u21e7</div><div class="upload-progress-info"><div class="upload-progress-label"></div><div class="upload-progress-bar-wrap"><div class="upload-progress-bar"></div></div><div class="upload-progress-pct">0%</div></div></div>';
+      overlay.innerHTML = '<div class="upload-progress-card" role="status" aria-live="polite"><div class="upload-progress-icon">\u21e7</div><div class="upload-progress-info"><div class="upload-progress-label"></div><div class="upload-progress-bar-wrap"><div class="upload-progress-bar"></div></div><div class="upload-progress-pct">전송 준비 중...</div></div></div>';
       document.body.appendChild(overlay);
     }
     qs('.upload-progress-label', overlay).textContent = label || '업로드 중...';
-    qs('.upload-progress-bar', overlay).style.width = '0%';
-    qs('.upload-progress-pct', overlay).textContent = '0%';
+    const host = qs('dialog[open]') || document.body;
+    if (overlay.parentElement !== host) host.appendChild(overlay);
+    const bar = qs('.upload-progress-bar', overlay);
+    bar.classList.add('indeterminate');
+    bar.style.width = '8%';
+    qs('.upload-progress-pct', overlay).textContent = '전송 준비 중...';
     overlay.classList.add('show');
     return overlay;
   }
   function updateUploadProgress(overlay, pct) {
-    qs('.upload-progress-bar', overlay).style.width = pct + '%';
+    const bar = qs('.upload-progress-bar', overlay);
+    bar.classList.remove('indeterminate');
+    bar.style.width = pct + '%';
     qs('.upload-progress-pct', overlay).textContent = Math.round(pct) + '%';
   }
   function hideUploadProgress(overlay) { overlay?.classList.remove('show'); }
@@ -37,7 +43,12 @@
     xhr.addEventListener('load', () => {
       hideUploadProgress(overlay);
       if (xhr.status >= 200 && xhr.status < 400) { window.location.href = xhr.responseURL || window.location.href; }
-      else { reset(); alert('업로드에 실패했습니다. (' + xhr.status + ')'); }
+      else {
+        reset();
+        let message = `업로드에 실패했습니다. (${xhr.status})`;
+        try { message = JSON.parse(xhr.responseText).detail || message; } catch {}
+        alert(message);
+      }
     });
     xhr.addEventListener('error', () => { reset(); hideUploadProgress(overlay); alert('업로드 중 오류가 발생했습니다.'); });
     xhr.send(new FormData(form));
@@ -45,6 +56,14 @@
 
   qsa('[data-open-dialog]').forEach(btn => btn.addEventListener('click', () => document.getElementById(btn.dataset.openDialog)?.showModal()));
   qsa('[data-close-dialog]').forEach(btn => btn.addEventListener('click', () => btn.closest('dialog')?.close()));
+
+  qsa('[data-readme-toggle]').forEach(button => button.addEventListener('click', () => {
+    const content = qs('[data-readme-content]');
+    if (!content) return;
+    const expanded = content.classList.toggle('expanded');
+    button.setAttribute('aria-expanded', String(expanded));
+    button.textContent = expanded ? '접기' : '전체 보기';
+  }));
 
   qsa('[data-inline-upload]').forEach(input => input.addEventListener('change', () => {
     const form = input.closest('form');

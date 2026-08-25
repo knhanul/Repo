@@ -52,6 +52,7 @@
           {% if latest and latest.files %}<a class="btn primary compact" href="/projects/{{ project.id }}/latest/download">최신 버전 다운로드</a>{% endif %}
           {% if project.website_url %}<a class="btn ghost compact" href="{{ project.website_url }}" target="_blank" rel="noopener noreferrer">웹사이트</a>{% endif %}
           {% if project.source_url %}<a class="btn ghost compact" href="{{ project.source_url }}" target="_blank" rel="noopener noreferrer">Git 소스</a>{% endif %}
+          <a class="btn ghost compact" href="/files?path={{ (project.storage_root or ('프로젝트/' ~ project.slug))|urlencode }}">파일</a>
           <a class="btn secondary compact" href="/projects/{{ project.id }}">열기</a>
         </div>
       </article>

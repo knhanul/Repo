@@ -41,6 +41,18 @@ def default_resource_title(filename: str) -> str:
     return PurePosixPath(filename).stem or filename
 
 
+def ensure_resource_directory(storage: StorageProvider, path: str) -> None:
+    current = ""
+    for part in normalize_repo_path(path).split("/"):
+        current = f"{current}/{part}".strip("/")
+        if not storage.exists(current):
+            try:
+                storage.mkdir(current)
+            except StorageError:
+                if not storage.exists(current):
+                    raise
+
+
 class ProjectResourceService:
     def __init__(self, db: Session, storage: StorageProvider):
         self.db = db
@@ -96,6 +108,7 @@ class ProjectResourceService:
             raise DuplicateProjectResourceError(f"동일한 이름의 자료가 이미 존재합니다: {filename}")
         path = resource_storage_path(project, category, filename)
         old_trash_path = existing.trash_path if existing and existing.is_deleted else None
+        ensure_resource_directory(self.storage, str(PurePosixPath(path).parent))
         stream.seek(0)
         self.storage.write_stream(path, stream, mime_type or "application/octet-stream")
         clean_title = (title or "").strip() or default_resource_title(filename)

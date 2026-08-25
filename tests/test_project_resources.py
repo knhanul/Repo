@@ -11,6 +11,42 @@ from app.services.project_resource_service import DuplicateProjectResourceError,
 from app.services.storage import LocalStorageProvider, WebDavStorageProvider
 
 
+def test_project_resource_webdav_upload_creates_category_directories():
+    class Response:
+        def __init__(self, status_code):
+            self.status_code = status_code
+
+    class Client:
+        def __init__(self):
+            self.calls = []
+
+        def request(self, method, url, **kwargs):
+            self.calls.append((method, url, kwargs))
+            return Response(404 if method == "PROPFIND" else 201)
+
+        def put(self, url, **kwargs):
+            self.calls.append(("PUT", url, kwargs))
+            return Response(201)
+
+    engine = create_engine("sqlite://")
+    Base.metadata.create_all(engine)
+    provider = WebDavStorageProvider("http://nas/dav/VOL1/Repo", "user", "password")
+    client = Client()
+    provider.client = client
+    with Session(engine) as db:
+        project = Project(name="WebDAV Resource", slug="webdav-resource", storage_root="프로젝트/webdav-resource")
+        db.add(project)
+        db.commit()
+        service = ProjectResourceService(db, provider)
+        service.save(project, None, ResourceCategory.HELP.value, "사용자 매뉴얼.pdf", None, None, BytesIO(b"manual"), 6, "application/pdf", "a" * 64)
+
+    methods = [call[0] for call in client.calls]
+    assert "MKCOL" in methods
+    put_call = next(call for call in client.calls if call[0] == "PUT")
+    assert "%25" not in put_call[1]
+    assert "%EC%82%AC" in put_call[1]
+
+
 def test_project_resource_local_round_trip_and_filter(tmp_path):
     engine = create_engine("sqlite://")
     Base.metadata.create_all(engine)
