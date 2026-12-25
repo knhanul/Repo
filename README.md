@@ -78,6 +78,19 @@ WEBDAV_PASSWORD=<PASSWORD>
 
 실제 NAS 주소/비밀번호를 Git에 커밋하지 마세요.
 
+## 누니 포탈 연결
+
+www.nuni.co.kr 관리 화면이 프로그램 목록과 설치 파일을 읽어 갈 수 있습니다. 키는 `openssl rand -hex 32`로 만들어 이 서버와 포탈의 `.env`에 같은 값으로 넣습니다.
+
+```env
+PORTAL_API_KEY=
+```
+
+- `GET /api/portal/programs`: 삭제하지 않은 프로젝트와 릴리스, 파일의 크기와 SHA-256
+- `GET /api/portal/files/{file_id}`: 릴리스 파일. 감사 로그에 `PORTAL_DOWNLOAD`로 남습니다.
+
+`Authorization: Bearer <키>`가 필요하고 읽기만 됩니다. 키를 비우거나 32자보다 짧게 두면 두 주소 모두 404입니다.
+
 ## Docker
 
 ```bash

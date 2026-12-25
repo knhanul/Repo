@@ -20,6 +20,7 @@ from starlette.middleware.sessions import SessionMiddleware
 from .audit import add_audit
 from .config import settings
 from .db import Base, SessionLocal, engine, ensure_schema_compatibility, get_db
+from .portal_api import router as portal_router
 from .project_types import PROJECT_TYPE_LABELS, RESOURCE_CATEGORY_LABELS, SUPPORTED_PLATFORMS
 from .models import AuditLog, Project, ProjectResource, Release, ReleaseFile, ShareLink, User
 from .security import hash_password, verify_password
@@ -35,6 +36,7 @@ from .services.trash_service import move_to_trash, restore_from_trash
 logger = logging.getLogger(__name__)
 app = FastAPI(title=settings.app_name)
 app.add_middleware(SessionMiddleware, secret_key=settings.secret_key, same_site="lax", https_only=False)
+app.include_router(portal_router)
 app.mount("/static", StaticFiles(directory="app/static"), name="static")
 templates = Jinja2Templates(directory="app/templates")
 markdown = mistune.create_markdown(escape=True)

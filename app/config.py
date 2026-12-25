@@ -26,6 +26,8 @@ class Settings(BaseSettings):
 
     show_env_badge: bool = True
     max_upload_mb: int = 2048
+    # 누니 포탈이 프로그램을 읽어 갈 때 쓰는 키(32자 이상). 비우면 /api/portal 을 닫는다
+    portal_api_key: str = ""
 
     @property
     def is_local(self) -> bool:
